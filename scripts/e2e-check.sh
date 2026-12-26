@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end check of publish/linux-x64/TallyMCP against scripts/fake-tally.py (synthetic data):
+# End-to-end check of ${BIN_DIR:-publish/linux-x64}/TallyMCP against scripts/fake-tally.py (synthetic data):
 # companies, ledgers (with '&' in a name), one voucher import, /healthz, and the error when Tally is down.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -10,7 +10,7 @@ trap cleanup EXIT
 fail() { echo "FAIL: $*"; echo "--- TallyMCP log:"; tail -20 "$work/mcp.log"; exit 1; }
 
 python3 scripts/fake-tally.py --port "$tp" --log "$work/imports.jsonl" & fake=$!
-(cd publish/linux-x64 && exec ./TallyMCP --TallyMCP:Server:Host=127.0.0.1 --TallyMCP:Server:Port="$mp" \
+(cd "${BIN_DIR:-publish/linux-x64}" && exec ./TallyMCP --TallyMCP:Server:Host=127.0.0.1 --TallyMCP:Server:Port="$mp" \
    --TallyMCP:Tally:Host=127.0.0.1 --TallyMCP:Tally:Port="$tp" > "$work/mcp.log" 2>&1) & mcp=$!
 for _ in $(seq 50); do curl -sf -o /dev/null "http://127.0.0.1:$mp/healthz" && break; sleep 0.2; done
 
