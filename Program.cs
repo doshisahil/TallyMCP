@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -29,8 +30,10 @@ builder.Services.AddLogging();
 builder.Services.AddHttpClient<TallyHttpClient>();
 
 // Add MCP server
+// Stateless: every request stands alone, so clients that send tools/call without an initialize
+// handshake (such as StatementAutoImporter) do not leave a session behind per call.
 builder.Services.AddMcpServer()
-    .WithHttpTransport()
+    .WithHttpTransport(o => o.Stateless = true)
     .WithToolsFromAssembly()
     .WithPromptsFromAssembly()
     .WithResourcesFromAssembly();
@@ -53,6 +56,14 @@ try
     app.Logger.LogInformation("Configuration validated successfully");
     app.Logger.LogInformation("Starting TallyMCP server on {ServerUrl}", config.Server.GetUrl());
     app.Logger.LogInformation("Tally endpoint configured at {TallyUrl}", config.Tally.GetUrl());
+    TallyHttpClientExtensions.Configure(config);
+
+    // Liveness of this server, plus whether Tally answers (Tally may be closed; that is not a failure here).
+    app.MapGet("/healthz", async () => Results.Json(new
+    {
+        status = "ok",
+        tally = new { url = config.Tally.GetUrl(), reachable = await TallyHttpClientExtensions.IsReachableAsync(TimeSpan.FromSeconds(2)) }
+    }));
 
     // Configure the HTTP request pipeline
     app.MapMcp();

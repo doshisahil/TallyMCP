@@ -367,3 +367,11 @@ All dependencies use permissive licenses (MIT, Apache-2.0, BSD-3-Clause) that ar
 ---
 
 ⭐ **Star this repository if you find it useful!**
+## Running on the devbox
+
+`.devbox/start` builds a self-contained Linux binary in the .NET SDK container (no .NET install needed) and serves
+MCP on `127.0.0.1:$PORT` with `GET /healthz` (`{"status":"ok","tally":{"url":…,"reachable":true|false}}`).
+The Tally PC's address comes from the devbox vault item `tally-mcp` (`TALLY_HOST`, optional `TALLY_PORT`).
+StatementAutoImporter starts it as part of its own service. `.devbox/test` runs the unit tests, the format check,
+and `scripts/e2e-check.sh`, which drives the binary against `scripts/fake-tally.py` (synthetic Tally gateway).
+The server is stateless, so clients may call `tools/call` without an `initialize` handshake.

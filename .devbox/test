@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Unit tests (xUnit) and the formatting check CI runs, in the .NET SDK image; then an end-to-end check of the
+# built binary against scripts/fake-tally.py (synthetic companies and ledgers).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p "$HOME/.cache/nuget"
+docker run --rm -v "$PWD":/src -v "$HOME/.cache/nuget":/root/.nuget/packages -w /src mcr.microsoft.com/dotnet/sdk:9.0 \
+  bash -c 'dotnet test TallyMCP.sln -c Release --nologo -v q && dotnet format TallyMCP.sln --verify-no-changes && \
+           dotnet publish TallyMCP.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -o publish/linux-x64 -v q --nologo'
+exec scripts/e2e-check.sh

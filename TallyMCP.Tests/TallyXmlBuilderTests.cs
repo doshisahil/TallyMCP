@@ -67,7 +67,7 @@ public class TallyXmlBuilderTests
         };
 
         // Act
-        var result = TallyXmlBuilder.BuildVoucherImportXml(transactions);
+        var result = TallyXmlBuilder.BuildVoucherImportXml(transactions, "Demo Traders");
 
         // Assert
         Assert.NotNull(result);
@@ -85,6 +85,7 @@ public class TallyXmlBuilderTests
         Assert.Contains("<ALLLEDGERENTRIES.LIST>", result);
         Assert.Contains("<AMOUNT>1000.50</AMOUNT>", result);
         Assert.Contains("<AMOUNT>-1000.50</AMOUNT>", result);
+        Assert.Contains("<SVCURRENTCOMPANY>Demo Traders</SVCURRENTCOMPANY>", result);
     }
 
     [Theory]
@@ -98,7 +99,7 @@ public class TallyXmlBuilderTests
         var result = TallyXmlBuilder.BuildVoucherImportXml(new List<TallyTool.Transaction>
         {
             new() { Type = "Receipt", Date = input, Narration = "Test", Amount = 100, ToLedger = "Cash", FromAccount = "Sales" }
-        });
+        }, "Demo Traders");
 
         // Assert
         Assert.Contains($"<DATE>{expected}</DATE>", result);

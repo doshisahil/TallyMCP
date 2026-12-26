@@ -72,7 +72,7 @@ public static class TallyXmlBuilder
                 new XElement("NARRATION", (t.Narration)),
                 new XElement("VOUCHERTYPENAME", (t.Type)),
                 new XElement("ALLLEDGERENTRIES.LIST",
-                    new XElement("LEDGERNAME",  t.ToLedger),
+                    new XElement("LEDGERNAME", t.ToLedger),
                     new XElement("ISDEEMEDPOSITIVE", "Yes"),
                     new XElement("AMOUNT", $"-{Math.Abs(t.Amount)}")
                 ),
