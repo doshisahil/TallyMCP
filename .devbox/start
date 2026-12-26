@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Run TallyMCP on the devbox: MCP over HTTP on 127.0.0.1:$PORT, talking to Tally's XML gateway on TALLY_HOST:TALLY_PORT.
+# Standalone: `proj-start tallymcp`. StatementAutoImporter's .devbox/start also runs this script as part of its service.
+# TALLY_HOST/TALLY_PORT come from the devbox vault item "tally-mcp" (see .devbox/secrets) or the environment.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+port=${PORT:-$(cat .devbox/port)}
+bin=publish/linux-x64/TallyMCP
+
+if [[ ${1:-} != --with-secrets && -z ${TALLY_HOST:-} ]]; then
+  vault_env=/workspace/projects/devbox-vault/bin/vault-env
+  if [[ -x $vault_env ]]; then exec "$vault_env" run --secrets-file .devbox/secrets -- "$0" --with-secrets; fi
+fi
+
+# (Re)build the self-contained Linux binary when a source file is newer than it. Uses the .NET SDK image, so the
+# box needs no .NET install; NuGet packages are cached in ~/.cache/nuget.
+if [[ ! -x $bin ]] || [[ -n $(find . -path ./publish -prune -o -path ./bin -prune -o -path ./obj -prune -o \
+      -path ./TallyMCP.Tests -prune -o \( -name '*.cs' -o -name '*.csproj' -o -name 'appsettings*.json' \) -newer "$bin" -print -quit) ]]; then
+  echo "tallymcp: building $bin"
+  mkdir -p "$HOME/.cache/nuget"
+  docker run --rm -v "$PWD":/src -v "$HOME/.cache/nuget":/root/.nuget/packages -w /src mcr.microsoft.com/dotnet/sdk:9.0 \
+    dotnet publish TallyMCP.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -o publish/linux-x64 >&2
+fi
+
+export TallyMCP__Server__Host=127.0.0.1 TallyMCP__Server__Port=$port
+export TallyMCP__Tally__Host=${TALLY_HOST:-127.0.0.1} TallyMCP__Tally__Port=${TALLY_PORT:-9000}
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 Logging__LogLevel__Default=${TALLYMCP_LOG_LEVEL:-Information}
+echo "tallymcp: MCP on http://127.0.0.1:$port -> Tally gateway http://$TallyMCP__Tally__Host:$TallyMCP__Tally__Port"
+cd publish/linux-x64
+exec ./TallyMCP
